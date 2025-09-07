@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>تحديث مركز العمليات للصحة</title>
+    <link rel="icon" type="image/png" href="./logo-left.png" />
+</head>
+  <body>
+  <div id="global-copy-toast" aria-live="polite">تم النسخ</div>
+  <div id="intro-overlay" aria-hidden="true">
+    <div class="intro-card">
+      <div class="siren"><span class="light red"></span><span class="light blue"></span></div>
+      <div class="intro-title">EMS</div>
+      <div class="heartbeat"><span></span></div>
+    </div>
+  </div>
+  <script>
+  // Intro fade-out (no sound)
+  (function(){ var el=document.getElementById('intro-overlay'); if(el){ setTimeout(function(){ el.classList.add('hide'); el.addEventListener('transitionend', function(){ el.remove&&el.remove(); }, {once:true}); }, 1400);} })();
+  // Toast for Copy Result button
+  (function(){ function nb(el){ return el && (el.tagName==='BUTTON'?el:(el.closest&&el.closest('button'))); }
+    document.addEventListener('click', function(e){ var b=nb(e.target); if(!b)return; var t=(b.textContent||'').trim(); if(/نسخ\s*النتيجة/.test(t)){ var toast=document.getElementById('global-copy-toast'); if(!toast)return; toast.classList.add('show'); setTimeout(function(){ toast.classList.remove('show'); }, 1300);} }, true);
+  })();
+  // Tag buttons by text (toggle/add/delete) for CSS clarity
+  ;(function(){ function tag(){ document.querySelectorAll('button').forEach(function(b){ var t=(b.textContent||'').replace(/\s+/g,' ').trim();
+      if(/وضع\s*داكن\/فاتح|داكن\s*\/\s*فاتح/.test(t)) b.classList.add('btn-toggle');
+      if(/إضافة\s*سطر\s*جديد/.test(t)) b.classList.add('btn-add-row');
+      if(/^حذف$/.test(t)) b.classList.add('btn-del'); }); }
+    tag(); new MutationObserver(tag).observe(document.body,{childList:true,subtree:true});
+  })();
+  // Mobile name sizing for new rows
+  ;(function(){ if(!window.matchMedia('(max-width: 640px)').matches) return; function tweak(){ document.querySelectorAll('.items input[type="text"]').forEach(function(el){ var ph=(el.getAttribute('placeholder')||'').trim(); if(!/كود/.test(ph)){ el.style.width='100%'; el.style.minHeight='64px'; el.style.height='64px'; el.style.fontSize='17px'; el.style.lineHeight='1.35'; }});} tweak(); new MutationObserver(tweak).observe(document.body,{childList:true,subtree:true}); })();
+  // v74 stronger: inject extra الحالة options (مشغول - تدريب / مشغول - اختبار)
+  ;(function(){ function isLocationSelect(sel){ var locs=['الغرب','الشرق','الوسط','الجنوب','الشمال','ساندي','بوليتو','لا شيء','لاشيء','لا-شيء','لاشي']; var texts=[].map.call(sel.options,function(o){return (o.text||o.value||'').trim();}); return texts.some(function(t){return locs.indexOf(t)>-1;}); }
+     function ensureOption(sel,val){ var exists=[].some.call(sel.options,function(o){ return ((o.text||o.value||'').trim()===val);}); if(!exists){ var opt=document.createElement('option'); opt.value=val; opt.text=val; sel.appendChild(opt);} }
+     function inject(){ document.querySelectorAll('select').forEach(function(s){ if(isLocationSelect(s)) return; var texts=[].map.call(s.options,function(o){return (o.text||o.value||'').trim();}); var looksStatus = texts.some(function(x){return /في\s*الميدان/.test(x)}) || texts.some(function(x){return /مشغول/.test(x)}) || texts.some(function(x){return /خارج\s*الخدمة/.test(x)}) || (s.options.length>=2 && s.options.length<=7); if(!looksStatus) return; ensureOption(s,'مشغول - تدريب'); ensureOption(s,'مشغول - اختبار'); }); }
+     inject(); new MutationObserver(inject).observe(document.body,{childList:true,subtree:true}); })();
+  // v76: normalize to add 'في الميدان - ...' for busy statuses inside parentheses
+  ;(function(){ function normalizeFinal(){ var area=document.querySelector('textarea, .result textarea'); if(!area) return; var t=area.value||area.innerText||''; if(!t) return; var busy=['مشغول','خارج الخدمة','مشغول - تدريب','مشغول - اختبار']; busy.forEach(function(b){ var re=new RegExp('\\(\\s*'+b.replace(/[-\\/\\^$*+?.()|[\\]{}]/g,'\\$&')+'\\s*\\)','g'); t=t.replace(re,'( في الميدان - '+b+' )'); }); t=t.replace(/\(\s*في الميدان\s*-\s*في الميدان\s*-?/g,'( في الميدان -'); area.value=t; if(area.innerText) area.innerText=t; } function hook(){ document.querySelectorAll('button').forEach(function(b){ var txt=(b.textContent||'').replace(/\s+/g,' ').trim(); if(/توليد\s*النص\s*النهائي/.test(txt)){ b.addEventListener('click', function(){ setTimeout(normalizeFinal, 50); }, true); } }); } hook(); new MutationObserver(hook).observe(document.body,{childList:true,subtree:true}); })();
+  // v77: remove plain '( في الميدان )'
+  ;(function(){ function normalizeField(){ var area=document.querySelector('textarea, .result textarea'); if(!area) return; var t=area.value||area.innerText||''; if(!t) return; t=t.replace(/\|\s*\(\s*في الميدان\s*\)\s*/g,''); t=t.replace(/\(\s*في الميدان\s*\)\s*/g,''); t=t.split('\n').map(function(line){ return line.replace(/\s{2,}/g,' ').replace(/\s+$/,''); }).join('\n'); area.value=t; if(area.innerText) area.innerText=t; } function hook(){ document.querySelectorAll('button').forEach(function(b){ var txt=(b.textContent||'').replace(/\s+/g,' ').trim(); if(/توليد\s*النص\s*النهائي/.test(txt)){ b.addEventListener('click', function(){ setTimeout(normalizeField, 90); }, true); } }); } hook(); new MutationObserver(hook).observe(document.body,{childList:true,subtree:true}); })();
+  // v78: Mobile Portrait special card for newly added rows
+  ;(function(){ var mq=window.matchMedia('(max-width: 640px) and (orientation: portrait)'); function setFlag(){ document.documentElement.classList.toggle('mp-portrait', mq.matches);} setFlag(); mq.addEventListener && mq.addEventListener('change', setFlag); function markNewRows(muts){ if(!document.documentElement.classList.contains('mp-portrait')) return; muts && muts.forEach(function(m){ Array.prototype.slice.call(m.addedNodes||[]).forEach(function(n){ if(n && n.nodeType===1){ if(n.matches && n.matches('.items tr')) n.classList.add('mp-card'); var trs=n.querySelectorAll? n.querySelectorAll('.items tr'):[]; trs && trs.forEach(function(tr){ tr.classList.add('mp-card'); }); } }); }); } var tbody=document.querySelector('.items tbody')||document.querySelector('.items'); if(tbody){ new MutationObserver(markNewRows).observe(tbody,{childList:true,subtree:true}); } document.addEventListener('click', function(e){ var b=e.target.closest && e.target.closest('button'); var txt=b?(b.textContent||'').replace(/\s+/g,' ').trim():''; if(/إضافة\s*سطر\s*جديد/.test(txt)){ setTimeout(function(){ var rows=document.querySelectorAll('.items tr'); if(rows && rows.length){ rows[rows.length-1].classList.add('mp-card'); } },50); } }, true); })();
+  </script>
+
+    <div id="root"></div>
+    <script type="module" src="./src/main.jsx"></script>
+  </body>
+</html>
